@@ -46,6 +46,26 @@ class Tests(unittest.TestCase):
                 MemecoinAPI().memecoin.trending()
             self.assertEqual(c.exception.code, "missing_api_key")
 
+    def test_keyless_endpoints_without_key(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            api = MemecoinAPI(key=None)
+            with mock.patch(
+                "urllib.request.urlopen",
+                side_effect=[
+                    FakeResp(json.dumps({"data": {"status": "ok"}}).encode()),
+                    FakeResp(json.dumps({"data": [{"symbol": "TEST"}]}).encode()),
+                ],
+            ) as u:
+                self.assertEqual(api.crypto.status(), {"status": "ok"})
+                self.assertEqual(api.crypto.feed(), [{"symbol": "TEST"}])
+                self.assertEqual(u.call_count, 2)
+                for call in u.call_args_list:
+                    req = call[0][0]
+                    self.assertIsNone(req.get_header("Authorization"))
+            with self.assertRaises(MemecoinAPIError) as c:
+                api.memecoin.launches()
+            self.assertEqual(c.exception.code, "missing_api_key")
+
 
 if __name__ == "__main__":
     unittest.main()
