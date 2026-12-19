@@ -29,13 +29,15 @@ class _Client:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
 
-    def request(self, method, path, query=None, body=None):
-        if not self.key:
+    def request(self, method, path, query=None, body=None, auth=True):
+        if auth and not self.key:
             raise MemecoinAPIError("No API key. Make one at " + KEY_URL + " and set MEMECOINAPI_KEY.", 401, "missing_api_key")
         q = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in (query or {}).items() if v is not None and v != ""}
         url = self.base_url + path + ("?" + urllib.parse.urlencode(q) if q else "")
         data = None
-        headers = {"Authorization": "Bearer " + self.key, "Accept": "application/json", "User-Agent": "memecoin-api-python/" + __version__}
+        headers = {"Accept": "application/json", "User-Agent": "memecoin-api-python/" + __version__}
+        if self.key:
+            headers["Authorization"] = "Bearer " + self.key
         if method == "POST":
             data = json.dumps({k: v for k, v in (body or {}).items() if v is not None}).encode()
             headers["Content-Type"] = "application/json"
@@ -618,7 +620,7 @@ class _Crypto:
 
         Docs: https://memecoinapi.com/endpoints/status/
         """
-        return self._c.request("GET", "/v1/crypto/status", query={})
+        return self._c.request("GET", "/v1/crypto/status", query={}, auth=False)
 
     def trending(self, *, window=None, chain=None):
         """The 20 tokens trending over the window, as full token records without the pair list.
@@ -632,7 +634,7 @@ class _Crypto:
 
         Docs: https://memecoinapi.com/endpoints/feed/
         """
-        return self._c.request("GET", "/v1/crypto/feed", query={"chain": chain})
+        return self._c.request("GET", "/v1/crypto/feed", query={"chain": chain}, auth=False)
 
     def new(self, *, chain=None):
         """The newest tokens to get a trading pool, as full token records without the pair list.
