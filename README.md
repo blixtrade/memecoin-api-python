@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="Memecoin API Python" width="100%">
+  <img src="assets/hero.png" alt="Memecoin API Python" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/python.svg" alt="python" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/solana.png" alt="solana" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/pumpfun.png" alt="pumpfun" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/ethereum.png" alt="ethereum" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/base.png" alt="base" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/bnb.png" alt="bnb" height="26">&nbsp;&nbsp;<img src="https://raw.githubusercontent.com/blixtrade/.github/main/assets/icons/blix.png" alt="blix" height="26">
 </p>
 
 <p align="center">
