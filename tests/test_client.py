@@ -2,6 +2,7 @@ import io
 import json
 import os
 import unittest
+import urllib.error
 from unittest import mock
 
 import memecoin_api
@@ -39,6 +40,20 @@ class Tests(unittest.TestCase):
             req = u.call_args[0][0]
             self.assertEqual(req.get_method(), "POST")
             self.assertEqual(json.loads(req.data), {"mints": [MINT]})
+
+    def test_network_error_wrapped(self):
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Name or service not known")):
+            with self.assertRaises(MemecoinAPIError) as c:
+                self.api.memecoin.trending()
+            self.assertIsNone(c.exception.status)
+            self.assertEqual(c.exception.code, "network_error")
+
+    def test_timeout_wrapped(self):
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaises(MemecoinAPIError) as c:
+                self.api.memecoin.trending()
+            self.assertIsNone(c.exception.status)
+            self.assertEqual(c.exception.code, "timeout")
 
     def test_missing_key(self):
         with mock.patch.dict(os.environ, {}, clear=True):

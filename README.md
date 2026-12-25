@@ -37,7 +37,7 @@ hot = api.memecoin.trending(window="1h", chain="solana")
 prices = api.memecoin.prices(mints=[mint])
 ```
 
-Every method returns the endpoint's `data` as a dict. Errors raise `MemecoinAPIError` with `status` and `code`. Method names match the [endpoint list](https://memecoinapi.com/endpoints/) with dashes as underscores.
+Every method returns the endpoint's `data` as a dict. Errors raise `MemecoinAPIError` with `status` and `code`; network failures use code `network_error` and timeouts use `timeout` with `status` `None`. Method names match the [endpoint list](https://memecoinapi.com/endpoints/) with dashes as underscores.
 
 ## Works with
 

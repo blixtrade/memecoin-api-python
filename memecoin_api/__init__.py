@@ -1,6 +1,7 @@
 """Python client for memecoinapi.com: every memecoin and crypto endpoint, standard library only."""
 import json
 import os
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -51,6 +52,10 @@ class _Client:
             except Exception:
                 err = {}
             raise MemecoinAPIError(err.get("message") or "HTTP %d" % e.code, e.code, err.get("code")) from None
+        except (TimeoutError, socket.timeout) as e:
+            raise MemecoinAPIError(str(e) or "Request timed out", status=None, code="timeout") from e
+        except urllib.error.URLError as e:
+            raise MemecoinAPIError(str(e), status=None, code="network_error") from e
 
 
 class _Memecoin:
