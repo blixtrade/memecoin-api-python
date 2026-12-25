@@ -1,4 +1,23 @@
-# Memecoin API for Python
+<p align="center">
+  <img src="assets/hero.svg" alt="Memecoin API Python" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/blixtrade/memecoin-api-python/stargazers"><img src="https://img.shields.io/github/stars/blixtrade/memecoin-api-python?style=for-the-badge&logo=github&color=14f195&labelColor=0b101b" alt="Stars"></a>
+  <a href="https://github.com/blixtrade/memecoin-api-python/actions"><img src="https://img.shields.io/github/actions/workflow/status/blixtrade/memecoin-api-python/test.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI&labelColor=0b101b" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Dependencies-0-14f195?style=for-the-badge&labelColor=0b101b" alt="0 Dependencies">
+  <img src="https://img.shields.io/badge/Python-%E2%89%A53.9-3776AB?style=for-the-badge&logo=python&logoColor=white&labelColor=0b101b" alt="Python">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-38bdf8?style=for-the-badge&labelColor=0b101b" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://blixtrade.github.io">🌐 Live Web Scanner</a></b> ·
+  <b><a href="https://github.com/blixtrade">🛠️ All 45+ Blix Trade Tools</a></b> ·
+  <b><a href="https://blixvip.com/?utm_source=github&utm_medium=memecoin-api-python">⚡ Open BLIX (0% Fees)</a></b> ·
+  <b><a href="https://github.com/blixtrade/memecoin-api-python/issues">🤝 Good First Issues</a></b>
+</p>
+
+---
 
 Python client for **[memecoinapi.com](https://memecoinapi.com)**: 88 endpoints for pump.fun and every memecoin launchpad, standard library only. New launches, bonding curves, graduations, holders, bundles, snipers, dev history, rug and honeypot checks, wallet PnL and trending coins, on Solana, Base, BNB Chain and 80 more chains.
 
