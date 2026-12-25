@@ -12,6 +12,17 @@ Python client for **[memecoinapi.com](https://memecoinapi.com)**: 88 endpoints f
   <img src="assets/demo.svg" alt="memecoin-api-python demo" width="820">
 </p>
 
+## Try in 5 seconds (no API key needed)
+
+Verify live API connectivity immediately with zero signup:
+
+```python
+from memecoin_api import MemecoinAPI
+
+api = MemecoinAPI(key="")
+print(api.crypto.status())  # no API key required
+```
+
 ## Install
 
 ```bash
