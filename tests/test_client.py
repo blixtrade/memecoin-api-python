@@ -23,6 +23,11 @@ class Tests(unittest.TestCase):
     def setUp(self):
         self.api = MemecoinAPI(key="c2a_test")
 
+    def test_error_repr(self):
+        error = MemecoinAPIError("bad", 429, "rate_limited")
+        self.assertEqual(repr(error), "MemecoinAPIError('bad', status=429, code='rate_limited')")
+        self.assertEqual(str(error), "bad")
+
     def test_every_endpoint(self):
         n = len([m for m in dir(self.api.memecoin) if not m.startswith("_")]) + len([m for m in dir(self.api.crypto) if not m.startswith("_")])
         self.assertEqual(n, 88)
