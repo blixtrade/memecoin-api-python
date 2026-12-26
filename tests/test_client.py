@@ -41,6 +41,37 @@ class Tests(unittest.TestCase):
             self.assertEqual(req.get_method(), "POST")
             self.assertEqual(json.loads(req.data), {"mints": [MINT]})
 
+    def test_non_json_http_error(self):
+        error = urllib.error.HTTPError("https://example.com", 502, "Bad Gateway", {}, io.BytesIO(b"<html>Bad Gateway</html>"))
+        with mock.patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(MemecoinAPIError) as c:
+                self.api.memecoin.trending()
+        self.assertEqual(str(c.exception), "HTTP 502")
+        self.assertEqual(c.exception.status, 502)
+        self.assertIsNone(c.exception.code)
+
+    def test_missing_path_value(self):
+        with mock.patch("urllib.request.urlopen") as u:
+            for mint in ("", None):
+                with self.subTest(mint=mint):
+                    with self.assertRaises(MemecoinAPIError) as c:
+                        self.api.memecoin.first_buyers(mint)
+                    self.assertEqual(c.exception.status, 400)
+                    self.assertEqual(c.exception.code, "missing_param")
+            u.assert_not_called()
+
+    def test_boolean_query_params(self):
+        for value, expected in ((True, "all=true"), (False, "all=false")):
+            with self.subTest(value=value):
+                with mock.patch("urllib.request.urlopen", return_value=FakeResp(b'{"data": {}}')) as u:
+                    self.api.memecoin.wallet_holdings("wallet", all_=value)
+                    self.assertEqual(u.call_args[0][0].full_url.split("?")[-1], expected)
+
+    def test_post_omits_none_values(self):
+        with mock.patch("urllib.request.urlopen", return_value=FakeResp(b'{"data": {}}')) as u:
+            self.api.crypto.rpc(method="getSlot", params=[], chain=None)
+            self.assertEqual(json.loads(u.call_args[0][0].data), {"method": "getSlot", "params": []})
+
     def test_network_error_wrapped(self):
         with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Name or service not known")):
             with self.assertRaises(MemecoinAPIError) as c:
