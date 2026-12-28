@@ -17,6 +17,9 @@ class MemecoinAPIError(Exception):
         self.status = status
         self.code = code
 
+    def __repr__(self):
+        return f"{type(self).__name__}({self.args[0]!r}, status={self.status!r}, code={self.code!r})"
+
 
 def _seg(v):
     if v is None or v == "":
