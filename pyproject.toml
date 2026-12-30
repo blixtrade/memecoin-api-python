@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memecoin-api"
-version = "1.0.0"
+version = "1.0.1"
 description = "Python client for memecoinapi.com: pump.fun launches, bonding curves, holders, bundles, dev history, rug checks, wallet PnL and trending memecoins."
 readme = "README.md"
 requires-python = ">=3.9"
