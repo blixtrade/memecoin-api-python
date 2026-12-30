@@ -118,5 +118,60 @@ class Tests(unittest.TestCase):
             self.assertEqual(c.exception.code, "missing_api_key")
 
 
+    def test_retry_429_then_200(self):
+        api = MemecoinAPI(key="c2a_test", retries=1, retry_delay=0.25)
+        err = urllib.error.HTTPError("https://example.com", 429, "Too Many Requests", {}, io.BytesIO(b'{"error":{"message":"slow down","code":"rate_limited"}}'))
+        with mock.patch("urllib.request.urlopen", side_effect=[err, FakeResp(b'{"data": {"ok": true}}')]) as u, \
+             mock.patch("memecoin_api.time.sleep") as sleep_mock:
+            self.assertEqual(api.memecoin.trending(), {"ok": True})
+            self.assertEqual(u.call_count, 2)
+            sleep_mock.assert_called_once_with(0.25)
+
+    def test_retry_honors_numeric_retry_after_header(self):
+        api = MemecoinAPI(key="c2a_test", retries=1, retry_delay=0.5)
+        err = urllib.error.HTTPError("https://example.com", 429, "Too Many Requests", {"Retry-After": "2.5"}, io.BytesIO(b'{"error":{"message":"slow down"}}'))
+        with mock.patch("urllib.request.urlopen", side_effect=[err, FakeResp(b'{"data": [1]}')]) as u, \
+             mock.patch("memecoin_api.time.sleep") as sleep_mock:
+            self.assertEqual(api.memecoin.trending(), [1])
+            self.assertEqual(u.call_count, 2)
+            sleep_mock.assert_called_once_with(2.5)
+
+    def test_retry_5xx_backoff_and_exhaustion(self):
+        api = MemecoinAPI(key="c2a_test", retries=2, retry_delay=0.5)
+        e1 = urllib.error.HTTPError("https://example.com", 503, "Service Unavailable", {"retry-after": "not-a-number"}, io.BytesIO(b""))
+        e2 = urllib.error.HTTPError("https://example.com", 502, "Bad Gateway", {}, io.BytesIO(b""))
+        e3 = urllib.error.HTTPError("https://example.com", 504, "Gateway Timeout", {}, io.BytesIO(b'{"error":{"message":"timed out","code":"upstream_timeout"}}'))
+        with mock.patch("urllib.request.urlopen", side_effect=[e1, e2, e3]) as u, \
+             mock.patch("memecoin_api.time.sleep") as sleep_mock:
+            with self.assertRaises(MemecoinAPIError) as c:
+                api.memecoin.trending()
+            self.assertEqual(c.exception.status, 504)
+            self.assertEqual(c.exception.code, "upstream_timeout")
+            self.assertEqual(str(c.exception), "timed out")
+            self.assertEqual(u.call_count, 3)
+            self.assertEqual(sleep_mock.call_args_list, [mock.call(0.5), mock.call(1.0)])
+
+    def test_retry_never_retries_401(self):
+        api = MemecoinAPI(key="c2a_test", retries=2, retry_delay=0.5)
+        err = urllib.error.HTTPError("https://example.com", 401, "Unauthorized", {"Retry-After": "1"}, io.BytesIO(b'{"error":{"message":"bad key","code":"unauthorized"}}'))
+        with mock.patch("urllib.request.urlopen", side_effect=err) as u, \
+             mock.patch("memecoin_api.time.sleep") as sleep_mock:
+            with self.assertRaises(MemecoinAPIError) as c:
+                api.memecoin.trending()
+            self.assertEqual(c.exception.status, 401)
+            self.assertEqual(u.call_count, 1)
+            sleep_mock.assert_not_called()
+
+    def test_retries_zero_makes_single_request(self):
+        api = MemecoinAPI(key="c2a_test", retries=0, retry_delay=0.5)
+        err = urllib.error.HTTPError("https://example.com", 429, "Too Many Requests", {"Retry-After": "1"}, io.BytesIO(b'{"error":{"message":"slow down"}}'))
+        with mock.patch("urllib.request.urlopen", side_effect=err) as u, \
+             mock.patch("memecoin_api.time.sleep") as sleep_mock:
+            with self.assertRaises(MemecoinAPIError) as c:
+                api.memecoin.trending()
+            self.assertEqual(c.exception.status, 429)
+            self.assertEqual(u.call_count, 1)
+            sleep_mock.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

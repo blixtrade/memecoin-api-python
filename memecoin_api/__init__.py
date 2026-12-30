@@ -1,7 +1,9 @@
 """Python client for memecoinapi.com: every memecoin and crypto endpoint, standard library only."""
 import json
+import math
 import os
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,11 +29,38 @@ def _seg(v):
     return urllib.parse.quote(str(v), safe="")
 
 
+_RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
+
+
+def _retry_after_delay(headers):
+    if not headers:
+        return None
+    raw = None
+    if hasattr(headers, "items"):
+        for k, v in headers.items():
+            if k.lower() == "retry-after":
+                raw = v
+                break
+    elif hasattr(headers, "get"):
+        raw = headers.get("Retry-After")
+    if raw is None:
+        return None
+    try:
+        delay = float(str(raw).strip())
+    except ValueError:
+        return None
+    if not math.isfinite(delay) or delay < 0:
+        return None
+    return delay
+
+
 class _Client:
-    def __init__(self, key, base_url, timeout):
+    def __init__(self, key, base_url, timeout, retries=0, retry_delay=0.5):
         self.key = key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.retries = max(0, int(retries))
+        self.retry_delay = max(0.0, float(retry_delay))
 
     def request(self, method, path, query=None, body=None, auth=True):
         if auth and not self.key:
@@ -45,20 +74,31 @@ class _Client:
         if method == "POST":
             data = json.dumps({k: v for k, v in (body or {}).items() if v is not None}).encode()
             headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                return json.loads(r.read().decode()).get("data")
-        except urllib.error.HTTPError as e:
+        for attempt in range(self.retries + 1):
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
             try:
-                err = json.loads(e.read().decode()).get("error", {})
-            except Exception:
-                err = {}
-            raise MemecoinAPIError(err.get("message") or "HTTP %d" % e.code, e.code, err.get("code")) from None
-        except (TimeoutError, socket.timeout) as e:
-            raise MemecoinAPIError(str(e) or "Request timed out", status=None, code="timeout") from e
-        except urllib.error.URLError as e:
-            raise MemecoinAPIError(str(e), status=None, code="network_error") from e
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read().decode()).get("data")
+            except urllib.error.HTTPError as e:
+                if attempt < self.retries and e.code in _RETRYABLE_STATUSES:
+                    delay = _retry_after_delay(getattr(e, "headers", None))
+                    if delay is None:
+                        delay = self.retry_delay * (2 ** attempt)
+                    try:
+                        e.close()
+                    except Exception:
+                        pass
+                    time.sleep(delay)
+                    continue
+                try:
+                    err = json.loads(e.read().decode()).get("error", {})
+                except Exception:
+                    err = {}
+                raise MemecoinAPIError(err.get("message") or "HTTP %d" % e.code, e.code, err.get("code")) from None
+            except (TimeoutError, socket.timeout) as e:
+                raise MemecoinAPIError(str(e) or "Request timed out", status=None, code="timeout") from e
+            except urllib.error.URLError as e:
+                raise MemecoinAPIError(str(e), status=None, code="network_error") from e
 
 
 class _Memecoin:
@@ -692,7 +732,13 @@ class MemecoinAPI:
     api.memecoin.first_buyers(mint, limit=20)
     """
 
-    def __init__(self, key=None, base_url=None, timeout=30):
-        self._c = _Client(key or os.environ.get("MEMECOINAPI_KEY"), base_url or os.environ.get("MEMECOINAPI_URL", "https://api.memecoinapi.com"), timeout)
+    def __init__(self, key=None, base_url=None, timeout=30, retries=0, retry_delay=0.5):
+        self._c = _Client(
+            key or os.environ.get("MEMECOINAPI_KEY"),
+            base_url or os.environ.get("MEMECOINAPI_URL", "https://api.memecoinapi.com"),
+            timeout,
+            retries=retries,
+            retry_delay=retry_delay,
+        )
         self.memecoin = _Memecoin(self._c)
         self.crypto = _Crypto(self._c)
